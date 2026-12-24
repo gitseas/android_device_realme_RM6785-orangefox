@@ -1,0 +1,41 @@
+# Android fstab file for RM6785 (Narzo 20 Pro / RMX2161L1, kernel 4.19)
+# NOTE: Real /metadata partition is /dev/block/by-name/md_udc (sdc15), NOT metadata (sdc16)!
+
+#<src>                                           <mnt_point>           <type>  <mnt_flags and options>                                                                                                                                             <fs_mgr_flags>
+# Dynamic Partitions (ext4 + erofs)
+system                                           /system               ext4    ro                                                                                                                                                                  wait,avb=vbmeta_system,logical,first_stage_mount,readahead_size_kb=128
+system                                           /system               erofs   ro                                                                                                                                                                  wait,avb=vbmeta_system,logical,first_stage_mount,readahead_size_kb=128
+vendor                                           /vendor               ext4    ro                                                                                                                                                                  wait,avb,logical,first_stage_mount,readahead_size_kb=128
+vendor                                           /vendor               erofs   ro                                                                                                                                                                  wait,avb,logical,first_stage_mount,readahead_size_kb=128
+product                                          /product              ext4    ro                                                                                                                                                                  wait,logical,first_stage_mount,readahead_size_kb=128
+product                                          /product              erofs   ro                                                                                                                                                                  wait,logical,first_stage_mount,readahead_size_kb=128
+odm                                              /odm                  ext4    ro                                                                                                                                                                  wait,logical,first_stage_mount,readahead_size_kb=128
+odm                                              /odm                  erofs   ro                                                                                                                                                                  wait,logical,first_stage_mount,readahead_size_kb=128
+system_ext                                       /system_ext           ext4    ro                                                                                                                                                                  wait,logical,first_stage_mount,readahead_size_kb=128
+system_ext                                       /system_ext           erofs   ro                                                                                                                                                                  wait,logical,first_stage_mount,readahead_size_kb=128
+
+# Core Partitions
+/dev/block/by-name/md_udc                        /metadata             ext4    noatime,nosuid,nodev,discard,data=journal,commit=1                                                                                                                  wait,formattable,first_stage_mount,readahead_size_kb=128
+/dev/block/by-name/cache                         /cache                f2fs    noatime,nosuid,nodev,noauto_da_alloc,discard                                                                                                                        wait,check,formattable
+/dev/block/by-name/userdata                      /data                 f2fs    noatime,nosuid,nodev,discard,noflush_merge,fsync_mode=nobarrier,reserve_root=32768,resgid=1065,inlinecrypt                                                            wait,check,formattable,reservedsize=128m,latemount,resize,checkpoint=fs,fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized,keydirectory=/metadata/vold/metadata_encryption,fsverity,readahead_size_kb=128
+/dev/block/by-name/recovery                      /recovery             emmc    defaults                                                                                                                                                            first_stage_mount,nofail
+/dev/block/by-name/boot                          /boot                 emmc    defaults                                                                                                                                                            first_stage_mount,nofail
+/dev/block/by-name/dtbo                          /dtbo                 emmc    defaults                                                                                                                                                            defaults
+/dev/block/by-name/vbmeta_system                 /vbmeta_system        emmc    defaults                                                                                                                                                            first_stage_mount,nofail,avb=vbmeta
+/dev/block/by-name/persist                       /mnt/vendor/persist   ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc                                                                                                            wait,check,formattable
+
+# Non-Volatile (RAM | DATA | CFG)
+/dev/block/by-name/nvdata                        /mnt/vendor/nvdata    ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc                                                                                                            wait,check,formattable
+/dev/block/by-name/nvcfg                         /mnt/vendor/nvcfg     ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc                                                                                                            wait,check,formattable
+
+# SIM
+/dev/block/by-name/protect1                      /mnt/vendor/protect_f ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc                                                                                                            wait,check,formattable
+/dev/block/by-name/protect2                      /mnt/vendor/protect_s ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc                                                                                                            wait,check,formattable
+
+# Misc
+/dev/block/by-name/misc                          /misc                 emmc    defaults                                                                                                                                                            defaults
+/dev/block/by-name/logo                          /logo                 emmc    defaults                                                                                                                                                            defaults
+
+# External Devices (4.19 OTG uses usb0/11200000.xhci)
+/devices/platform/externdevice*                  auto                  auto    defaults                                                                                                                                                            voldmanaged=sdcard1:auto,encryptable=userdata
+/devices/platform/usb0/11200000.xhci*            auto                  vfat    defaults                                                                                                                                                            voldmanaged=usbotg:auto

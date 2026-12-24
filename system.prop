@@ -1,0 +1,9 @@
+ro.mediatek.platform=MT6785
+ro.hardware=mt6785
+ro.soc.model=MT6785
+ro.product.board=oppo6785
+ro.sf.lcd_density=420
+ro.recovery.usb.vid=18D1
+ro.recovery.usb.adb.pid=D001
+ro.recovery.usb.fastboot.pid=4EE0
+ro.crypto.volume.filenames_mode=aes-256-cts

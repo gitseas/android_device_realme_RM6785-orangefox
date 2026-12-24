@@ -1,0 +1,10 @@
+# Trustonic TEE driver nodes
+/dev/mobicore             0600   system     system
+/dev/mobicore-user        0666   system     system
+/dev/t-base-tui           0666   system     system
+
+# RPMB
+/dev/block/mmcblk0rpmb    0660   root       system
+
+# Charging / OTG
+/sys/class/power_supply/* mmi_charging_enable 0660 system system

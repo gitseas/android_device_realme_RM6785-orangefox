@@ -1,0 +1,49 @@
+# OrangeFox / TWRP mount flags for RM6785 (Narzo 20 Pro / RMX2161L1, kernel 4.19)
+# Real /metadata partition is md_udc (sdc15), NOT metadata (sdc16)!
+
+# Logical Partitions (system, vendor, product, odm, system_ext)
+/system_image    emmc    /dev/block/mapper/system               flags=display="System Image";backup=0;flashimg=1
+/vendor_image    emmc    /dev/block/mapper/vendor               flags=display="Vendor Image";backup=0;flashimg=1
+/product_image   emmc    /dev/block/mapper/product              flags=display="Product Image";backup=0;flashimg=1
+/odm_image       emmc    /dev/block/mapper/odm                  flags=display="ODM Image";backup=0;flashimg=1
+/system_ext_image emmc   /dev/block/mapper/system_ext           flags=display="System_Ext Image";backup=0;flashimg=1
+
+# Core / Encryption Partitions
+/metadata        ext4    /dev/block/by-name/md_udc              flags=display="Metadata (md_udc)";backup=1;wipeingui;wipeduringfactoryreset
+/cache           f2fs    /dev/block/by-name/cache               flags=display="Cache";backup=1;wipeingui;wipeduringfactoryreset
+/data            f2fs    /dev/block/by-name/userdata            flags=fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized;keydirectory=/metadata/vold/metadata_encryption;fsverity;backup=1
+
+# Boot / Firmware Partitions
+/boot            emmc    /dev/block/by-name/boot                flags=display="Boot";backup=1;flashimg=1
+/recovery        emmc    /dev/block/by-name/recovery            flags=display="Recovery";backup=1;flashimg=1
+/dtbo            emmc    /dev/block/by-name/dtbo                flags=display="DTBO";backup=1;flashimg=1
+/vbmeta          emmc    /dev/block/by-name/vbmeta              flags=display="VBMeta";backup=1;flashimg=1
+/vbmeta_system   emmc    /dev/block/by-name/vbmeta_system       flags=display="VBMeta System";backup=1;flashimg=1
+/vbmeta_vendor   emmc    /dev/block/by-name/vbmeta_vendor       flags=display="VBMeta Vendor";backup=1;flashimg=1
+/super           emmc    /dev/block/by-name/super               flags=display="Super";backup=1;flashimg=1
+/logo            emmc    /dev/block/by-name/logo                flags=display="Logo";backup=1;flashimg=1
+/bootloader      emmc    /dev/block/by-name/lk                  flags=display="Bootloader (lk)";backup=1;flashimg=1
+/bootloader2     emmc    /dev/block/by-name/lk2                 flags=display="Bootloader2 (lk2)";backup=1;flashimg=1
+/misc            emmc    /dev/block/by-name/misc                flags=display="Misc";backup=0
+
+# MTK Persistent / Radio / TEE Partitions
+/persist         ext4    /dev/block/by-name/persist             flags=display="Persist";backup=1;fsflags=rw
+/nvdata          ext4    /dev/block/by-name/nvdata              flags=display="NVDATA";backup=1
+/nvcfg           ext4    /dev/block/by-name/nvcfg               flags=display="NVCFG";backup=1;subpartitionof=/nvdata
+/nvram           emmc    /dev/block/by-name/nvram               flags=display="NVRAM";backup=1
+/protect_f       ext4    /dev/block/by-name/protect1            flags=display="Protect_F";backup=1
+/protect_s       ext4    /dev/block/by-name/protect2            flags=display="Protect_S";backup=1
+/tee1            emmc    /dev/block/by-name/tee1                flags=display="TEE1";backup=1
+/tee2            emmc    /dev/block/by-name/tee2                flags=display="TEE2";backup=1
+/md1img          emmc    /dev/block/by-name/md1img              flags=display="Modem (md1img)";backup=1
+/spmfw           emmc    /dev/block/by-name/spmfw               flags=backup=0
+/sspm_1          emmc    /dev/block/by-name/sspm_1              flags=backup=0
+/sspm_2          emmc    /dev/block/by-name/sspm_2              flags=backup=0
+/gz1             emmc    /dev/block/by-name/gz1                 flags=backup=0
+/gz2             emmc    /dev/block/by-name/gz2                 flags=backup=0
+/persistent      emmc    /dev/block/by-name/frp                 flags=display="FRP";backup=0
+/expdb           emmc    /dev/block/by-name/expdb               flags=display="expdb (Crash Logs)";backup=0
+
+# Removable Storage
+/external_sd     auto    /dev/block/mmcblk0p1 /dev/block/mmcblk0 flags=display="MicroSD";storage;wipeingui;removable
+/usb_otg         vfat    /dev/block/sdd1 /dev/block/sdd         flags=display="USB-OTG";storage;wipeingui;removable;backup=0

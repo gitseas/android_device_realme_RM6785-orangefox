@@ -1,0 +1,108 @@
+# Recovery init for RM6785 (Narzo 20 Pro / RMX2161L1, kernel 4.19, Trustonic TEE)
+
+on init
+    export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
+    setprop sys.usb.configfs 1
+    setprop sys.usb.controller usb0
+
+    # Create persist mountpoint for Trustonic mcRegistry failure records
+    mkdir /mnt/vendor/persist 0771 system system
+
+    # Backlight & vibrator permissions
+    chmod 0664 /sys/class/leds/lcd-backlight/brightness
+    chmod 0664 /sys/class/leds/vibrator/duration
+    chmod 0664 /sys/class/leds/vibrator/activate
+    chmod 0664 /sys/class/leds/vibrator/state
+
+    # Torch node
+    chmod 0666 /sys/devices/platform/flashlights_mt6360/torchbrightness
+
+    install_keyring
+    setprop crypto.ready 1
+
+on fs
+    # Enable USB OTG power/mode switch
+    write /sys/class/power_supply/usb/otg_switch 1
+
+    # Ensure touchpanel firmware state is clean (novatek,nf_nt36672c)
+    write /proc/touchpanel/tp_fw_update 0
+
+    # Mount /mnt/vendor/persist for Trustonic mcRegistry
+    mount ext4 /dev/block/by-name/persist /mnt/vendor/persist rw wait
+    mkdir /mnt/vendor/persist/mcRegistry 0771 system system
+
+on post-fs-data
+    write /sys/class/leds/vibrator/ram_update 1
+    mkdir /data/vendor/mcRegistry 0775 system system
+    mkdir /data/vendor/key_provisioning 0771 system system
+
+on boot
+    setprop sys.usb.config mtp,adb
+
+# Trustonic TEE daemon + Keymaster 4.0 + Gatekeeper 1.0
+service mobicore /vendor/bin/mcDriverDaemon --P1 /mnt/vendor/persist/mcRegistry \
+    -r /vendor/app/mcRegistry/06090000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/020f0000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/05120000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/020b0000000000000000000000000000.drbin \
+    -r /odm/vendor/app/mcRegistry/05070000000000000000000000000000.drbin \
+    -r /odm/vendor/app/mcRegistry/030b0000000000000000000000000000.drbin \
+    -r /odm/vendor/app/mcRegistry/030c0000000000000000000000000000.drbin \
+    -r /vendor/app/mcRegistry/40188311faf343488db888ad39496f9a.drbin \
+    -r /vendor/app/mcRegistry/07060000000000000000000000007169.drbin \
+    -r /vendor/app/mcRegistry/08070000000000000000000000008270.drbin \
+    -r /vendor/app/mcRegistry/9073f03a9618383bb1856eb3f990babd.drbin \
+    -r /vendor/app/mcRegistry/5020170115e016302017012521300000.drbin
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
+service tee-1-1 /vendor/bin/hw/vendor.trustonic.tee@1.1-service
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
+service vendor.keymaster-4-0-trustonic /vendor/bin/hw/android.hardware.keymaster@4.0-service.trustonic
+    user root
+    group root drmrpc
+    disabled
+    seclabel u:r:recovery:s0
+
+service vendor.gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
+on property:hwservicemanager.ready=true
+    start mobicore
+    start tee-1-1
+    start vendor.keymaster-4-0-trustonic
+    start vendor.gatekeeper-1-0
+
+on property:ro.crypto.state=unsupported
+    stop mobicore
+    stop tee-1-1
+    stop vendor.keymaster-4-0-trustonic
+    stop vendor.gatekeeper-1-0
+
+on property:ro.crypto.state=unencrypted
+    install_keyring
+    setprop crypto.ready 1
+    stop mobicore
+    stop tee-1-1
+    stop vendor.keymaster-4-0-trustonic
+    stop vendor.gatekeeper-1-0
+
+on property:twrp.decrypt.done=true && property:twrp.all.users.decrypted=true
+    stop vendor.keymaster-4-0-trustonic
+    stop vendor.gatekeeper-1-0
+    stop tee-1-1
+    stop mobicore
+
+on property:sys.usb.config=fastboot
+    start servicemanager
+    start hwservicemanager
+    restart fastbootd
