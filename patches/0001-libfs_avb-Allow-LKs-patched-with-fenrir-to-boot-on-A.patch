@@ -1,0 +1,45 @@
+From be00b262470c6f6722697cd1c182d1a8f35d7c98 Mon Sep 17 00:00:00 2001
+From: gitseas <chomta643@gmail.com>
+Date: Thu, 24 Dec 2026 13:52:42 +0530
+Subject: [PATCH] libfs_avb: Allow LKs patched with fenrir to boot on AOSP
+ (guarded)
+
+---
+ fs_mgr/libfs_avb/Android.bp | 4 ++++
+ fs_mgr/libfs_avb/util.cpp   | 4 ++++
+ 2 files changed, 8 insertions(+)
+
+diff --git a/fs_mgr/libfs_avb/Android.bp b/fs_mgr/libfs_avb/Android.bp
+index a0ad208..bd36f9b 100644
+--- a/fs_mgr/libfs_avb/Android.bp
++++ b/fs_mgr/libfs_avb/Android.bp
+@@ -58,6 +58,10 @@ cc_library_static {
+             enabled: false,
+         },
+     },
++    cppflags: select(soong_config_variable("fastbootd", "bypass_lock_state"), {
++        true: ["-DFASTBOOT_BYPASS_LOCK_STATE"],
++        default: [],
++    }),
+ }
+ 
+ cc_defaults {
+diff --git a/fs_mgr/libfs_avb/util.cpp b/fs_mgr/libfs_avb/util.cpp
+index 79c7b94..e63f5df 100644
+--- a/fs_mgr/libfs_avb/util.cpp
++++ b/fs_mgr/libfs_avb/util.cpp
+@@ -111,7 +111,11 @@ bool IsDeviceUnlocked() {
+     std::string verified_boot_state;
+ 
+     if (fs_mgr_get_boot_config("verifiedbootstate", &verified_boot_state)) {
++#ifdef FASTBOOT_BYPASS_LOCK_STATE
++        return (verified_boot_state == "orange" || verified_boot_state == "green");
++#else
+         return verified_boot_state == "orange";
++#endif
+     }
+     return false;
+ }
+-- 
+2.56.1
+
