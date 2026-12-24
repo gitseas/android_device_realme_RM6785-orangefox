@@ -27,8 +27,8 @@ on fs
     # Ensure touchpanel firmware state is clean (novatek,nf_nt36672c)
     write /proc/touchpanel/tp_fw_update 0
 
-    # Mount /mnt/vendor/persist for Trustonic mcRegistry
-    mount ext4 /dev/block/by-name/persist /mnt/vendor/persist rw wait
+    # Mount /mnt/vendor/persist for Trustonic mcRegistry (non-blocking)
+    mount ext4 /dev/block/by-name/persist /mnt/vendor/persist rw
     mkdir /mnt/vendor/persist/mcRegistry 0771 system system
 
 on post-fs-data
@@ -37,7 +37,9 @@ on post-fs-data
     mkdir /data/vendor/key_provisioning 0771 system system
 
 on boot
-    setprop sys.usb.config mtp,adb
+    # Start ADB only at boot (setting mtp,adb before MtpServer opens ffs.mtp
+    # prevents UDC binding and kills USB enumeration completely!)
+    setprop sys.usb.config adb
 
 # Trustonic TEE daemon + Keymaster 4.0 + Gatekeeper 1.0
 service mobicore /vendor/bin/mcDriverDaemon --P1 /mnt/vendor/persist/mcRegistry \

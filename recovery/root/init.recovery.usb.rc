@@ -9,9 +9,6 @@ on init
     setprop vendor.usb.controller "usb0"
     setprop sys.usb.controller "usb0"
 
-on property:ro.boot.usbcontroller=*
-    setprop sys.usb.controller ${ro.boot.usbcontroller}
-
 on fs
     mkdir /config
     mount configfs none /config
