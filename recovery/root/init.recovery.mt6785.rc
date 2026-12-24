@@ -1,47 +1,29 @@
-# Recovery init for RM6785 (Narzo 20 Pro / RMX2161L1, kernel 4.19, Trustonic TEE)
+# Minimal diagnostic recovery init for RM6785 (kernel 4.19, Trustonic TEE)
+# Matches working VoltageOS 6.4 baseline; Trustonic services stay disabled at boot
+# so we can bring up GUI + ADB cleanly and test decryption interactively via adb shell.
 
 on init
     export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
     setprop sys.usb.configfs 1
     setprop sys.usb.controller usb0
 
-    # Create persist mountpoint for Trustonic mcRegistry failure records
     mkdir /mnt/vendor/persist 0771 system system
 
-    # Backlight & vibrator permissions
+    # Backlight, vibrator & torch permissions
     chmod 0664 /sys/class/leds/lcd-backlight/brightness
     chmod 0664 /sys/class/leds/vibrator/duration
     chmod 0664 /sys/class/leds/vibrator/activate
     chmod 0664 /sys/class/leds/vibrator/state
-
-    # Torch node
     chmod 0666 /sys/devices/platform/flashlights_mt6360/torchbrightness
 
-    install_keyring
-    setprop crypto.ready 1
-
 on fs
-    # Enable USB OTG power/mode switch
+    # Enable USB OTG power/mode switch (matches VoltageOS 6.4 recovery)
     write /sys/class/power_supply/usb/otg_switch 1
 
-    # Ensure touchpanel firmware state is clean (novatek,nf_nt36672c)
-    write /proc/touchpanel/tp_fw_update 0
-
-    # Mount /mnt/vendor/persist for Trustonic mcRegistry (non-blocking)
-    mount ext4 /dev/block/by-name/persist /mnt/vendor/persist rw
-    mkdir /mnt/vendor/persist/mcRegistry 0771 system system
-
-on post-fs-data
-    write /sys/class/leds/vibrator/ram_update 1
-    mkdir /data/vendor/mcRegistry 0775 system system
-    mkdir /data/vendor/key_provisioning 0771 system system
-
 on boot
-    # Start ADB only at boot (setting mtp,adb before MtpServer opens ffs.mtp
-    # prevents UDC binding and kills USB enumeration completely!)
     setprop sys.usb.config adb
 
-# Trustonic TEE daemon + Keymaster 4.0 + Gatekeeper 1.0
+# Trustonic TEE daemon + Keymaster 4.0 + Gatekeeper 1.0 (manual/deferred start for diagnosis)
 service mobicore /vendor/bin/mcDriverDaemon --P1 /mnt/vendor/persist/mcRegistry \
     -r /vendor/app/mcRegistry/06090000000000000000000000000000.drbin \
     -r /vendor/app/mcRegistry/020f0000000000000000000000000000.drbin \
@@ -77,32 +59,6 @@ service vendor.gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-ser
     group root
     disabled
     seclabel u:r:recovery:s0
-
-on property:hwservicemanager.ready=true
-    start mobicore
-    start tee-1-1
-    start vendor.keymaster-4-0-trustonic
-    start vendor.gatekeeper-1-0
-
-on property:ro.crypto.state=unsupported
-    stop mobicore
-    stop tee-1-1
-    stop vendor.keymaster-4-0-trustonic
-    stop vendor.gatekeeper-1-0
-
-on property:ro.crypto.state=unencrypted
-    install_keyring
-    setprop crypto.ready 1
-    stop mobicore
-    stop tee-1-1
-    stop vendor.keymaster-4-0-trustonic
-    stop vendor.gatekeeper-1-0
-
-on property:twrp.decrypt.done=true && property:twrp.all.users.decrypted=true
-    stop vendor.keymaster-4-0-trustonic
-    stop vendor.gatekeeper-1-0
-    stop tee-1-1
-    stop mobicore
 
 on property:sys.usb.config=fastboot
     start servicemanager
