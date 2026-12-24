@@ -29,6 +29,7 @@ if [ "$1" = "$FDEVICE" -o "$FOX_BUILD_DEVICE" = "$FDEVICE" ]; then
     export OF_USE_MAGISKBOOT_FOR_ALL_PATCHES=1
     export OF_FLASHLIGHT_ENABLE=1
     export OF_FL_PATH1="/tmp/torch"
+    export OF_ENABLE_LPTOOLS=1
     export OF_MAINTAINER="seas"
     export FOX_VARIANT="k419"
 else

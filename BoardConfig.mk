@@ -128,7 +128,7 @@ TW_FORCE_KEYMASTER_VER := true
 OF_FBE_METADATA_MOUNT_IGNORE := 1
 OF_WIPE_METADATA_AFTER_DATAFORMAT := 1
 
-# Match live VoltageOS 17 OS version & security patch level
+# Fallback OS version & security patch level (overridden at boot by prepdecrypt.sh)
 PLATFORM_SECURITY_PATCH := 2026-12-01
 VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 BOOT_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
@@ -141,6 +141,7 @@ TWRP_INCLUDE_LOGCAT := true
 
 # OrangeFox UI & Features
 OF_USE_DMCTL := 1
+OF_ENABLE_LPTOOLS := 1
 OF_SCREEN_H := 2400
 OF_STATUS_H := 100
 OF_STATUS_INDENT_LEFT := 48
