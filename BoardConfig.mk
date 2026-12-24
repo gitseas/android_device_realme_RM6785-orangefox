@@ -147,7 +147,7 @@ OF_STATUS_INDENT_LEFT := 48
 OF_STATUS_INDENT_RIGHT := 48
 OF_CLOCK_POS := 1
 OF_FLASHLIGHT_ENABLE := 1
-OF_FL_PATH1 := /sys/devices/platform/flashlights_mt6360/torchbrightness
+OF_FL_PATH1 := /tmp/torch
 OF_QUICK_BACKUP_LIST := /boot;/dtbo;/recovery;/data;
 OF_SUPPORT_OZIP_DECRYPTION := 1
 

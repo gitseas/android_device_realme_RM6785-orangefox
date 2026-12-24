@@ -21,12 +21,18 @@ on fs
     # Enable USB OTG power/mode switch (matches VoltageOS 6.4 recovery)
     write /sys/class/power_supply/usb/otg_switch 1
 
-    # Ensure touchpanel firmware state is clean (novatek,nf_nt36672c)
-    write /proc/touchpanel/tp_fw_update 0
+    # Torch wrapper dir (OrangeFox appends /brightness and /max_brightness to OF_FL_PATH1)
+    # Created in on fs so /tmp tmpfs is already mounted.
+    mkdir /tmp/torch 0755 root root
+    symlink /sys/devices/platform/flashlights_mt6360/torchbrightness /tmp/torch/brightness
+    copy /system/etc/torch_max_brightness /tmp/torch/max_brightness
+    chmod 0644 /tmp/torch/max_brightness
 
-    # Mount /mnt/vendor/persist non-blocking for Trustonic mcRegistry
+    # Mount /mnt/vendor/persist non-blocking and start Trustonic daemon early
+    # (prevents kernel TEE 40s wait before mcDriverDaemon connects)
     mount ext4 /dev/block/by-name/persist /mnt/vendor/persist rw
     mkdir /mnt/vendor/persist/mcRegistry 0771 system system
+    start mobicore
 
 on post-fs-data
     write /sys/class/leds/vibrator/ram_update 1
@@ -104,4 +110,5 @@ on property:twrp.decrypt.done=true && property:twrp.all.users.decrypted=true
 on property:sys.usb.config=fastboot
     start servicemanager
     start hwservicemanager
+    start health-hal-2-1
     restart fastbootd
